@@ -5,6 +5,23 @@ export type Visibility = 'private' | 'followers' | 'public';
 
 export type CategoryId = 'backpacking' | 'hike' | 'city' | 'landmark' | 'nature' | 'other';
 
+export interface TripPhoto {
+  id: string;
+  /** Where the image is kept; resolve it with `usePhotoUri`. */
+  ref: string;
+  width: number;
+  height: number;
+  caption: string;
+}
+
+/** One entry in a trip's day-by-day log. */
+export interface TripDay {
+  id: string;
+  title: string;
+  miles?: number;
+  text: string;
+}
+
 export interface Place {
   id: string;
   name: string;
@@ -29,6 +46,17 @@ export interface Place {
   visitedOn?: string;
   /** Radius of ground counted as seen around a visited place, until real tracks exist. */
   seenRadiusKm: number;
+
+  // The trip report, written once you have been.
+  distanceMiles?: number;
+  daysOut?: number;
+  elevationGainFt?: number;
+  trailhead: string;
+  /** Who you went with, as free text. */
+  companions: string;
+  story: string;
+  days: TripDay[];
+  photos: TripPhoto[];
   createdAt: string;
   updatedAt: string;
 }

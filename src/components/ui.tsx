@@ -5,8 +5,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type StyleProp,
+  type TextInputProps,
   type ViewStyle,
 } from 'react-native';
 
@@ -21,6 +23,34 @@ export function SectionLabel({ children, hint }: { children: ReactNode; hint?: s
       <Text style={styles.sectionLabelText}>{children}</Text>
       {hint ? <Text style={styles.sectionHint}>{hint}</Text> : null}
     </View>
+  );
+}
+
+interface InputProps extends TextInputProps {
+  /** Read by screen readers; the visible label is a separate SectionLabel. */
+  label: string;
+  invalid?: boolean;
+  /** A tall multi-line box for long writing. */
+  size?: 'line' | 'notes' | 'story';
+}
+
+export function Input({ label, invalid, size = 'line', style, ...props }: InputProps) {
+  const multiline = size !== 'line';
+  return (
+    <TextInput
+      accessibilityLabel={label}
+      placeholderTextColor={Colors.textTertiary}
+      multiline={multiline}
+      textAlignVertical={multiline ? 'top' : undefined}
+      {...props}
+      style={[
+        styles.input,
+        size === 'notes' && styles.inputNotes,
+        size === 'story' && styles.inputStory,
+        invalid && styles.inputInvalid,
+        style,
+      ]}
+    />
   );
 }
 
@@ -230,6 +260,20 @@ const styles = StyleSheet.create({
   },
   sectionLabelText: { color: Colors.text, fontSize: 15, fontWeight: '600' },
   sectionHint: { color: Colors.textTertiary, fontSize: 13 },
+  input: {
+    minHeight: 50,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 12,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    color: Colors.text,
+    fontSize: 16,
+  },
+  inputNotes: { minHeight: 110 },
+  inputStory: { minHeight: 260, fontFamily: Fonts.serif, fontSize: 17, lineHeight: 26 },
+  inputInvalid: { borderColor: Colors.danger },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

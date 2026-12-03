@@ -20,15 +20,18 @@ import {
   TRIP_LENGTHS,
   getCategory,
 } from '@/lib/categories';
+import { parsePositive } from '@/lib/format';
 import { formatCoords } from '@/lib/geo';
 import { describePoint, searchPlaces, type PlaceMatch } from '@/lib/geocode';
 import { success } from '@/lib/haptics';
 import { closeScreen } from '@/lib/navigation';
+import { deletePhoto } from '@/lib/photo-store';
 import { usePlaces } from '@/lib/store';
-import type { CategoryId, Place, PlaceStatus, Visibility } from '@/lib/types';
+import type { CategoryId, Place, PlaceStatus, TripPhoto, Visibility } from '@/lib/types';
 
 import { Icon } from './icon';
-import { Button, Chip, ChipWrap, SectionLabel, Segmented, Stars } from './ui';
+import { TripReportFields, type ReportDraft } from './trip-report-fields';
+import { Button, Chip, ChipWrap, Input, SectionLabel, Segmented, Stars } from './ui';
 
 interface PlaceFormProps {
   /** The place being edited. Omit to add a new one. */
@@ -36,6 +39,25 @@ interface PlaceFormProps {
   initialStatus?: PlaceStatus;
   /** A point dropped on the globe; skips the search step. */
   pickedPoint?: { lat: number; lng: number };
+  /** Opens an existing wishlist place already switched to "Been there". */
+  markVisited?: boolean;
+}
+
+function currentMonth(): string {
+  return new Date().toISOString().slice(0, 7);
+}
+
+function reportDraft(place: Place | undefined): ReportDraft {
+  return {
+    distance: place?.distanceMiles?.toString() ?? '',
+    daysOut: place?.daysOut?.toString() ?? '',
+    gain: place?.elevationGainFt?.toString() ?? '',
+    trailhead: place?.trailhead ?? '',
+    companions: place?.companions ?? '',
+    story: place?.story ?? '',
+    days: (place?.days ?? []).map((d) => ({ ...d, miles: d.miles?.toString() ?? '' })),
+    photos: place?.photos ?? [],
+  };
 }
 
 interface Location {
@@ -69,7 +91,7 @@ function confirmDelete(name: string, onConfirm: () => void) {
   ]);
 }
 
-export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint }: PlaceFormProps) {
+export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint, markVisited }: PlaceFormProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const addPlace = usePlaces((s) => s.addPlace);
@@ -85,12 +107,15 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint }: Pl
         : null,
   );
   const [name, setName] = useState(place?.name ?? '');
-  const [status, setStatus] = useState<PlaceStatus>(place?.status ?? initialStatus);
+  const [status, setStatus] = useState<PlaceStatus>(
+    markVisited ? 'visited' : (place?.status ?? initialStatus),
+  );
   const [category, setCategory] = useState<CategoryId>(place?.category ?? 'other');
   const [stars, setStars] = useState(place?.stars ?? 3);
   const [daysNeeded, setDaysNeeded] = useState(place?.daysNeeded);
   const [bestMonths, setBestMonths] = useState(place?.bestMonths ?? []);
-  const [visitedOn, setVisitedOn] = useState(place?.visitedOn ?? '');
+  const [visitedOn, setVisitedOn] = useState(place?.visitedOn ?? (markVisited ? currentMonth() : ''));
+  const [report, setReport] = useState(() => reportDraft(place));
   // Null means "use the default for the category".
   const [seenRadiusKm, setSeenRadiusKm] = useState<number | null>(
     place?.status === 'visited' ? place.seenRadiusKm : null,
@@ -104,6 +129,15 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint }: Pl
   >({ state: 'idle' });
   const request = useRef<AbortController | null>(null);
   const nameEdited = useRef(false);
+  // Photos copied into the app during this edit, so closing without saving can remove them.
+  const session = useRef({ imported: [] as TripPhoto[], saved: false });
+
+  useEffect(() => {
+    const current = session.current;
+    return () => {
+      if (!current.saved) current.imported.forEach((photo) => deletePhoto(photo.ref));
+    };
+  }, []);
 
   // Name a pin dropped on the globe, unless the user has already typed a name.
   useEffect(() => {
@@ -151,7 +185,7 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint }: Pl
     setStatus(next);
     // Ticking off a wishlist place most likely happened just now.
     if (next === 'visited' && place?.status === 'wishlist' && !visitedOn) {
-      setVisitedOn(new Date().toISOString().slice(0, 7));
+      setVisitedOn(currentMonth());
     }
   };
 
@@ -177,7 +211,23 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint }: Pl
       visibility,
       visitedOn: visited && visitedOn ? visitedOn : undefined,
       seenRadiusKm: radius,
+      distanceMiles: parsePositive(report.distance),
+      daysOut: parsePositive(report.daysOut),
+      elevationGainFt: parsePositive(report.gain),
+      trailhead: report.trailhead.trim(),
+      companions: report.companions.trim(),
+      story: report.story.trim(),
+      days: report.days
+        .filter((d) => d.title.trim() || d.text.trim() || d.miles.trim())
+        .map((d) => ({ id: d.id, title: d.title.trim(), miles: parsePositive(d.miles), text: d.text.trim() })),
+      photos: report.photos,
     };
+    // Remove the files of photos that were taken off the report, whenever they were added.
+    const kept = new Set(report.photos.map((p) => p.id));
+    [...(place?.photos ?? []), ...session.current.imported]
+      .filter((p) => !kept.has(p.id))
+      .forEach((p) => deletePhoto(p.ref));
+    session.current.saved = true;
     if (place) {
       updatePlace(place.id, draft);
     } else {
@@ -273,11 +323,9 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint }: Pl
       </View>
 
       <SectionLabel>Name</SectionLabel>
-      <TextInput
-        accessibilityLabel="Name"
-        style={styles.input}
+      <Input
+        label="Name"
         placeholder="What do you call this place?"
-        placeholderTextColor={Colors.textTertiary}
         value={name}
         onChangeText={(text) => {
           nameEdited.current = true;
@@ -313,11 +361,10 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint }: Pl
       {visited ? (
         <>
           <SectionLabel hint="Year, or year and month">When did you go?</SectionLabel>
-          <TextInput
-            accessibilityLabel="When did you go"
-            style={[styles.input, !visitedOnValid && styles.inputInvalid]}
+          <Input
+            label="When did you go"
+            invalid={!visitedOnValid}
             placeholder="2024-07"
-            placeholderTextColor={Colors.textTertiary}
             value={visitedOn}
             onChangeText={setVisitedOn}
             keyboardType="numbers-and-punctuation"
@@ -339,6 +386,12 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint }: Pl
               />
             ))}
           </ChipWrap>
+
+          <TripReportFields
+            value={report}
+            onChange={(changes) => setReport((r) => ({ ...r, ...changes }))}
+            onPhotoImported={(photo) => session.current.imported.push(photo)}
+          />
         </>
       ) : (
         <>
@@ -372,16 +425,17 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint }: Pl
         </>
       )}
 
-      <SectionLabel>Notes</SectionLabel>
-      <TextInput
-        accessibilityLabel="Notes"
-        style={[styles.input, styles.notes]}
-        placeholder="Why you want to go, route ideas, who told you about it…"
-        placeholderTextColor={Colors.textTertiary}
+      <SectionLabel hint={visited ? 'Shown as a side note on the trip page' : undefined}>Notes</SectionLabel>
+      <Input
+        label="Notes"
+        size="notes"
+        placeholder={
+          visited
+            ? 'Permits, gear, what to remember for next time…'
+            : 'Why you want to go, route ideas, who told you about it…'
+        }
         value={notes}
         onChangeText={setNotes}
-        multiline
-        textAlignVertical="top"
       />
 
       <SectionLabel hint="Applies once sharing exists">Who can see this</SectionLabel>
@@ -390,28 +444,25 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint }: Pl
       <View style={styles.actions}>
         <Button label={place ? 'Save changes' : 'Save place'} icon="check" onPress={save} disabled={!canSave} />
         {place ? (
-          <>
-            <Button
-              kind="secondary"
-              icon="globe"
-              label="Show on globe"
-              onPress={() => {
-                focusOn(place.id);
-                router.dismissTo('/');
-              }}
-            />
-            <Button
-              kind="danger"
-              icon="trash"
-              label="Delete"
-              onPress={() =>
-                confirmDelete(place.name, () => {
-                  removePlace(place.id);
-                  closeScreen(router);
-                })
-              }
-            />
-          </>
+          <Button
+            kind="danger"
+            icon="trash"
+            label="Delete"
+            onPress={() =>
+              confirmDelete(place.name, () => {
+                // The edit keeps nothing: drop any photos added before deleting.
+                session.current.imported.forEach((photo) => deletePhoto(photo.ref));
+                session.current.saved = true;
+                removePlace(place.id);
+                // Leave both this form and the trip page that opened it.
+                if (router.canDismiss()) {
+                  router.dismissAll();
+                } else {
+                  router.replace('/');
+                }
+              })
+            }
+          />
         ) : null}
       </View>
     </ScrollView>
@@ -474,20 +525,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   link: { color: Colors.primary, fontSize: 15, fontWeight: '600' },
-  input: {
-    minHeight: 50,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 12,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    color: Colors.text,
-    fontSize: 16,
-  },
-  inputInvalid: { borderColor: Colors.danger },
   error: { color: Colors.danger, fontSize: 13, marginTop: 6 },
-  notes: { minHeight: 110 },
   statusToggle: { marginTop: Spacing.four },
   actions: { gap: Spacing.three - 4, marginTop: Spacing.five },
 });

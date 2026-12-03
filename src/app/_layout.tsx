@@ -1,4 +1,7 @@
-import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif';
+import {
+  InstrumentSerif_400Regular,
+  InstrumentSerif_400Regular_Italic,
+} from '@expo-google-fonts/instrument-serif';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -46,7 +49,10 @@ const modal = { presentation: 'modal', headerLeft: () => <CloseButton /> } as co
 
 export default function RootLayout() {
   // A failed font load falls back to the system face rather than blocking the app.
-  const [fontsLoaded, fontError] = useFonts({ InstrumentSerif_400Regular });
+  const [fontsLoaded, fontError] = useFonts({
+    InstrumentSerif_400Regular,
+    InstrumentSerif_400Regular_Italic,
+  });
   const ready = fontsLoaded || fontError !== null;
 
   useEffect(() => {
@@ -68,7 +74,8 @@ export default function RootLayout() {
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="place/new" options={{ ...modal, title: 'Add a place' }} />
-        <Stack.Screen name="place/[id]" options={{ ...modal, title: 'Place' }} />
+        <Stack.Screen name="place/[id]/index" options={{ title: '' }} />
+        <Stack.Screen name="place/[id]/edit" options={{ ...modal, title: 'Edit' }} />
         <Stack.Screen name="compare" options={{ ...modal, title: 'Rank your wishlist' }} />
       </Stack>
     </ThemeProvider>

@@ -5,10 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import GlobeDom, { type GlobeFocus, type GlobePlace } from '@/components/globe/globe-dom';
 import { Icon } from '@/components/icon';
-import { formatVisitedOn } from '@/components/place-row';
 import { Segmented, Stars } from '@/components/ui';
 import { BottomTabInset, Colors, MaxContentWidth, Radius, Shadow, Spacing } from '@/constants/theme';
 import { getCategory, tripLengthLabel } from '@/lib/categories';
+import { formatVisitedOn } from '@/lib/format';
 import { usePlaces, type GlobeShow } from '@/lib/store';
 import type { Place } from '@/lib/types';
 

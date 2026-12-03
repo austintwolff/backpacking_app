@@ -9,6 +9,10 @@ import { Platform } from 'react-native';
 export const Colors = {
   /** Off-white canvas behind everything. */
   bg: '#F5F4EF',
+  /** Warmer paper behind a trip report. */
+  paper: '#FAF8F1',
+  /** Ruled lines and dotted leaders on a trip report. */
+  rule: '#CFCBBB',
   /** Matte white cards and inputs. */
   surface: '#FFFFFF',
   /** Greyish wells: segmented tracks, pressed states. */
@@ -52,6 +56,19 @@ export const Shadow = {
 export const Fonts = {
   /** Serif display face for large titles. Loaded in the root layout. */
   display: 'InstrumentSerif_400Regular',
+  displayItalic: 'InstrumentSerif_400Regular_Italic',
+  /** Book serif for the body of a trip report, as on the old trip-report sites. */
+  serif: Platform.select({
+    ios: 'Georgia',
+    android: 'serif',
+    default: "Georgia, 'Iowan Old Style', 'Times New Roman', serif",
+  }),
+  /** Typewriter face for ledgers, labels and figure numbers. */
+  mono: Platform.select({
+    ios: 'Courier New',
+    android: 'monospace',
+    default: "'Courier New', Courier, ui-monospace, monospace",
+  }),
 } as const;
 
 /** Space the tab bar takes at the bottom of a tab screen, on top of the safe area. */

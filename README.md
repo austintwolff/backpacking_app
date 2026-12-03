@@ -35,15 +35,22 @@ npx expo lint
 - **Wishlist** (`src/app/(tabs)/wishlist.tsx`): ranked by stars, then by head-to-head
   "which would you rather do?" answers within a star rating (`src/app/compare.tsx`,
   `src/lib/ranking.ts`). Filter by the time you have and by what is in season.
-- **Been** (`src/app/(tabs)/been.tsx`): past trips. Each one tints a radius on the globe.
-- **Add / edit** (`src/components/place-form.tsx`): search by name or use a dropped pin.
+- **Been** (`src/app/(tabs)/been.tsx`): past trips with lifetime miles, days out and feet
+  gained. Each trip tints a radius on the globe.
+- **Trip page** (`src/app/place/[id]/index.tsx`, `src/components/trip/`): each place opens as
+  a trip report in the style of the old Sierra trip-report sites: headline numbers, a ledger
+  with dotted leaders, the story, photos as paper prints with captions, and a day-by-day log.
+- **Add / edit** (`src/components/place-form.tsx`, `src/components/trip-report-fields.tsx`):
+  search by name or use a dropped pin; for places you have been, write the report and add
+  photos. Photos are resized and kept on the device (`src/lib/photo-store.ts`; IndexedDB on
+  the web, `photo-store.web.ts`).
 
 ## Not built yet
 
-- Accounts and sync. Places are stored on the device (`src/lib/store.ts`). Records already
+- Accounts and sync. Places and photos are stored on the device (`src/lib/store.ts`). Records already
   carry UUIDs, `updatedAt` and `visibility` so they can move to a backend unchanged.
 - Line-of-sight tint from real tracks. Visited places use a simple radius for now.
-- Voice capture with AI trip building, photos, sharing and following.
+- Voice capture with AI trip building, photos found online, sharing and following.
 
 ## Services used
 

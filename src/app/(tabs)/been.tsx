@@ -5,8 +5,10 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { PlaceRow } from '@/components/place-row';
 import { TabHeader, tabScreenStyles, useTabInsets } from '@/components/tab-screen';
+import { BigStats, type Stat } from '@/components/trip/ledger';
 import { EmptyState } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Radius, Shadow, Spacing } from '@/constants/theme';
+import { formatCount, formatMiles } from '@/lib/format';
 import { usePlaces } from '@/lib/store';
 
 export default function BeenScreen() {
@@ -33,6 +35,16 @@ export default function BeenScreen() {
     .filter(Boolean)
     .join(' · ');
 
+  // Lifetime totals from the trip reports, shown once any trip has numbers.
+  const miles = visited.reduce((sum, p) => sum + (p.distanceMiles ?? 0), 0);
+  const days = visited.reduce((sum, p) => sum + (p.daysOut ?? 0), 0);
+  const gain = visited.reduce((sum, p) => sum + (p.elevationGainFt ?? 0), 0);
+  const totals: Stat[] = [
+    miles > 0 ? { value: formatMiles(miles), label: 'Miles' } : null,
+    days > 0 ? { value: formatCount(days), label: days === 1 ? 'Day out' : 'Days out' } : null,
+    gain > 0 ? { value: formatCount(gain), label: 'Feet gained' } : null,
+  ].filter((s) => s !== null);
+
   const logVisit = () => router.push({ pathname: '/place/new', params: { status: 'visited' } });
 
   return (
@@ -58,6 +70,11 @@ export default function BeenScreen() {
               ) : null
             }
           />
+          {totals.length > 0 ? (
+            <View style={styles.totals}>
+              <BigStats stats={totals} />
+            </View>
+          ) : null}
         </View>
       }
       renderItem={({ item }) => <PlaceRow place={item} onPress={() => router.push(`/place/${item.id}`)} />}
@@ -76,6 +93,15 @@ export default function BeenScreen() {
 
 const styles = StyleSheet.create({
   header: { marginBottom: Spacing.two },
+  totals: {
+    marginTop: Spacing.two,
+    paddingBottom: Spacing.three,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    boxShadow: Shadow.card,
+  },
   pressed: { opacity: 0.7 },
   add: {
     width: 40,

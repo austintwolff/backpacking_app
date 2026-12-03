@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing } from '@/constants/theme';
 import { getCategory, tripLengthLabel } from '@/lib/categories';
+import { formatMiles, formatVisitedOn, plural } from '@/lib/format';
 import type { Place } from '@/lib/types';
 
 import { Icon } from './icon';
@@ -14,27 +15,19 @@ interface PlaceRowProps {
   rank?: number;
 }
 
-/** Formats "2024-07" as "Jul 2024"; other shapes pass through unchanged. */
-export function formatVisitedOn(value: string | undefined): string | null {
-  if (!value) return null;
-  const match = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(value);
-  if (!match) return value;
-  const [, year, month, day] = match;
-  if (!month) return year;
-  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day ?? 1)));
-  return date.toLocaleDateString('en-US', {
-    timeZone: 'UTC',
-    year: 'numeric',
-    month: 'short',
-    ...(day ? { day: 'numeric' } : {}),
-  });
-}
-
 export function PlaceRow({ place, onPress, rank }: PlaceRowProps) {
   const category = getCategory(place.category);
   const visited = place.status === 'visited';
   const tint = visited ? Colors.been : Colors.green;
-  const detail = visited ? formatVisitedOn(place.visitedOn) : tripLengthLabel(place.daysNeeded);
+  const detail = visited
+    ? [
+        formatVisitedOn(place.visitedOn),
+        place.distanceMiles ? `${formatMiles(place.distanceMiles)} mi` : null,
+        place.daysOut ? plural(place.daysOut, 'day', 'days') : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : tripLengthLabel(place.daysNeeded);
 
   return (
     <Pressable
@@ -50,7 +43,7 @@ export function PlaceRow({ place, onPress, rank }: PlaceRowProps) {
           {place.name}
         </Text>
         <Text numberOfLines={1} style={styles.meta}>
-          {[place.region || category.label, detail].filter(Boolean).join(' · ')}
+          {visited && detail ? detail : [place.region || category.label, detail].filter(Boolean).join(' · ')}
         </Text>
       </View>
       <Stars value={place.stars} />

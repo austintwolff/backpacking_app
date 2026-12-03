@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { deletePhoto } from './photo-store';
 import { INITIAL_SCORE, scoresAfter } from './ranking';
 import type { Place, PlaceDraft } from './types';
 
@@ -67,11 +68,14 @@ export const usePlaces = create<PlacesState>()(
         })),
 
       removePlace: (id) =>
-        set((s) => ({
-          places: s.places.filter((p) => p.id !== id),
-          focus: s.focus?.placeId === id ? null : s.focus,
-          selectedId: s.selectedId === id ? null : s.selectedId,
-        })),
+        set((s) => {
+          s.places.find((p) => p.id === id)?.photos.forEach((photo) => deletePhoto(photo.ref));
+          return {
+            places: s.places.filter((p) => p.id !== id),
+            focus: s.focus?.placeId === id ? null : s.focus,
+            selectedId: s.selectedId === id ? null : s.selectedId,
+          };
+        }),
 
       recordComparison: (winnerId, loserId) =>
         set((s) => {
@@ -100,7 +104,22 @@ export const usePlaces = create<PlacesState>()(
     }),
     {
       name: 'places-v1',
+      version: 1,
       storage: createJSONStorage(() => AsyncStorage),
+      // Version 1 added the trip report fields.
+      migrate: (persisted) => {
+        const state = persisted as { places?: Partial<Place>[] };
+        return {
+          places: (state.places ?? []).map((p) => ({
+            trailhead: '',
+            companions: '',
+            story: '',
+            days: [],
+            photos: [],
+            ...p,
+          })),
+        } as Pick<PlacesState, 'places'>;
+      },
       partialize: (s) => ({ places: s.places }),
     },
   ),
