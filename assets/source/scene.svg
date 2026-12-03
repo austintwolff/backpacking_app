@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <clipPath id="frame"><rect width="640" height="360" rx="36"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E2EFE5"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="640" height="360" fill="url(#sky)"/>
+    <circle cx="452" cy="122" r="46" fill="#F4C430"/>
+    <circle cx="452" cy="122" r="74" fill="#F4C430" opacity="0.16"/>
+    <!-- Distant range -->
+    <path d="M-20 262 L96 150 L168 214 L262 96 L352 206 L420 160 L520 250 L600 190 L680 262 L680 360 L-20 360 Z" fill="#B9DCC1"/>
+    <!-- Snow on the tallest peak -->
+    <path d="M262 96 L300 143 L278 136 L262 152 L246 134 L228 139 Z" fill="#FFFFFF"/>
+    <!-- Middle range -->
+    <path d="M-20 300 L70 232 L150 276 L250 196 L340 280 L430 226 L540 300 L680 240 L680 360 L-20 360 Z" fill="#6DB383"/>
+    <!-- Foreground hills -->
+    <path d="M-20 330 C 120 262, 240 300, 340 322 C 440 344, 540 286, 680 300 L680 360 L-20 360 Z" fill="#3F8F5B"/>
+    <path d="M-20 360 C 140 306, 300 344, 680 328 L680 360 Z" fill="#1E4D38"/>
+    <!-- Trail -->
+    <path d="M118 352 C 190 322, 250 334, 300 316 C 350 298, 372 274, 404 262" fill="none" stroke="#F5F4EF" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 12"/>
+    <!-- Pin at the end of the trail -->
+    <path d="M404 262 C 392 244, 386 236, 386 226 A 18 18 0 1 1 422 226 C 422 236, 416 244, 404 262 Z" fill="#F4C430" stroke="#16261D" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="404" cy="226" r="6" fill="#16261D"/>
+  </g>
+</svg>

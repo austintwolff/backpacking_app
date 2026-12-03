@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#1E4D38"/>
+  <!-- Sun -->
+  <circle cx="676" cy="352" r="148" fill="#F4C430"/>
+  <!-- Far ridge -->
+  <path d="M-60 900 L372 282 L520 500 L640 372 L1084 900 Z" fill="#3F8F5B"/>
+  <!-- Near ridge -->
+  <path d="M-140 900 L250 492 L404 664 L560 474 L960 900 Z" fill="#8CC79A"/>
+  <!-- The curve of the globe -->
+  <path d="M-300 1024 C 100 560, 924 560, 1324 1024 Z" fill="#F5F4EF"/>
+</svg>
