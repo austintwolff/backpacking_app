@@ -51,7 +51,9 @@ npx expo lint
   "I went" turns the plan into the start of a trip report.
 - **Add / edit** (`src/components/place-form.tsx`, `src/components/trip-report-fields.tsx`):
   search by name or use a dropped pin; plan a wishlist place, or write the report for one
-  you have been to. Photos are resized and kept on the device (`src/lib/photo-store.ts`;
+  you have been to. Only a name is needed. Every part of a plan or report is an optional
+  section added from a list of plus rows (`src/components/optional-sections.tsx`), so an
+  entry can be one line or a full write-up. Photos are resized and kept on the device (`src/lib/photo-store.ts`;
   IndexedDB on the web, `photo-store.web.ts`).
 
 ## Not built yet

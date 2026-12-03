@@ -71,10 +71,14 @@ export interface TripKindInfo {
   ordered: boolean;
   stopKinds: StopKind[];
   stopsLabel: string;
+  /** Says what the stops are, before any have been added. */
+  stopsSummary: string;
   stopsHint: string;
   routeLabel: string;
+  routeHint: string;
   routePlaceholder: string;
   logisticsLabel: string;
+  logisticsHint: string;
   logisticsPlaceholder: string;
   whyPlaceholder: string;
 }
@@ -87,11 +91,14 @@ export const TRIP_KINDS: Record<TripKind, TripKindInfo> = {
     ordered: true,
     stopKinds: ['camp', 'see', 'side-trip'],
     stopsLabel: 'Along the way',
+    stopsSummary: 'Camps, sights and side trips',
     stopsHint: 'In the order you will reach them',
     routeLabel: 'The route',
+    routeHint: 'The way in and out, in a few lines',
     routePlaceholder:
       'Which trailhead, over which pass, where it gets cross-country, and how you come out.',
     logisticsLabel: 'Permits and logistics',
+    logisticsHint: 'Permits, bear canisters, shuttles',
     logisticsPlaceholder: 'Permit zone and quota, bear canister, shuttle, snow and water to check.',
     whyPlaceholder: 'The photo you saw, the trip report you read, the lake you keep thinking about.',
   },
@@ -102,10 +109,13 @@ export const TRIP_KINDS: Record<TripKind, TripKindInfo> = {
     ordered: false,
     stopKinds: ['see', 'eat', 'stay', 'do'],
     stopsLabel: 'Places',
+    stopsSummary: 'What to see, where to eat and stay, things to do',
     stopsHint: 'Grouped by kind on the trip page',
     routeLabel: 'The shape of the trip',
+    routeHint: 'Neighbourhoods, how many days, day trips',
     routePlaceholder: 'Which neighbourhoods, how many days where, any day trips out of town.',
     logisticsLabel: 'Getting there and booking',
+    logisticsHint: 'Transport and what to book ahead',
     logisticsPlaceholder: 'Flights or trains, what needs booking ahead, passes worth buying.',
     whyPlaceholder: 'What draws you here: the food, the buildings, a story someone told you.',
   },
@@ -116,10 +126,13 @@ export const TRIP_KINDS: Record<TripKind, TripKindInfo> = {
     ordered: false,
     stopKinds: ['see', 'do', 'stay', 'eat'],
     stopsLabel: 'While you are there',
+    stopsSummary: 'What to see and do, where to stay and eat',
     stopsHint: 'Grouped by kind on the trip page',
     routeLabel: 'Getting there',
+    routeHint: 'The nearest town, the drive or the walk in',
     routePlaceholder: 'Nearest town, the drive or the walk in, where to park.',
     logisticsLabel: 'Tickets, hours and booking',
+    logisticsHint: 'Opening hours, entry fees, tours',
     logisticsPlaceholder: 'Opening hours, entry fees, tours, the quiet time to go.',
     whyPlaceholder: 'What makes this one worth the journey.',
   },

@@ -7,7 +7,8 @@ import type { PlanStop, StopKind, TripPhoto } from '@/lib/types';
 
 import { Icon } from './icon';
 import { PhotoListEditor } from './photo-list-editor';
-import { Chip, ChipWrap, Input, SectionLabel } from './ui';
+import { FieldLabel, OptionalSections, type OptionalSection } from './optional-sections';
+import { Chip, ChipWrap, Input } from './ui';
 
 /** The trip plan while it is being edited. Numbers stay as typed text until saved. */
 export interface PlanDraft {
@@ -45,74 +46,8 @@ export function TripPlanFields({ kind, value, onChange, why, onWhyChange, onPhot
   const addStop = (stopKind: StopKind) =>
     onChange({ stops: [...value.stops, { id: Crypto.randomUUID(), kind: stopKind, name: '', note: '' }] });
 
-  return (
-    <View>
-      <View style={styles.heading}>
-        <Text style={styles.kicker}>Trip plan · {kind.label}</Text>
-        <Text style={styles.headingText}>{kind.summary}</Text>
-      </View>
-
-      <SectionLabel>Why I want to go</SectionLabel>
-      <Input
-        label="Why I want to go"
-        size="story"
-        placeholder={kind.whyPlaceholder}
-        value={why}
-        onChangeText={onWhyChange}
-      />
-
-      <SectionLabel hint="The pictures that made you want to go">Inspiration</SectionLabel>
-      <PhotoListEditor
-        photos={value.photos}
-        onChange={(photos) => onChange({ photos })}
-        onPhotoImported={onPhotoImported}
-        captionPlaceholder="What it shows, where you found it"
-      />
-
-      {kind.onFoot ? (
-        <>
-          <View style={styles.numbers}>
-            <View style={styles.number}>
-              <SectionLabel>Miles</SectionLabel>
-              <Input
-                label="Planned miles"
-                placeholder="24"
-                keyboardType="decimal-pad"
-                value={value.miles}
-                onChangeText={(miles) => onChange({ miles })}
-              />
-            </View>
-            <View style={styles.number}>
-              <SectionLabel>Feet to climb</SectionLabel>
-              <Input
-                label="Feet to climb"
-                placeholder="5,400"
-                keyboardType="number-pad"
-                value={value.gain}
-                onChangeText={(gain) => onChange({ gain })}
-              />
-            </View>
-          </View>
-          <SectionLabel>Trailhead</SectionLabel>
-          <Input
-            label="Planned trailhead"
-            placeholder="South Lake"
-            value={value.trailhead}
-            onChangeText={(trailhead) => onChange({ trailhead })}
-          />
-        </>
-      ) : null}
-
-      <SectionLabel>{kind.routeLabel}</SectionLabel>
-      <Input
-        label={kind.routeLabel}
-        size="notes"
-        placeholder={kind.routePlaceholder}
-        value={value.route}
-        onChangeText={(route) => onChange({ route })}
-      />
-
-      <SectionLabel hint={kind.stopsHint}>{kind.stopsLabel}</SectionLabel>
+  const stops = (
+    <>
       {value.stops.map((stop, index) => {
         const info = STOP_KINDS[stop.kind];
         return (
@@ -173,15 +108,141 @@ export function TripPlanFields({ kind, value, onChange, why, onWhyChange, onPhot
           />
         ))}
       </ChipWrap>
+    </>
+  );
 
-      <SectionLabel>{kind.logisticsLabel}</SectionLabel>
-      <Input
-        label={kind.logisticsLabel}
-        size="notes"
-        placeholder={kind.logisticsPlaceholder}
-        value={value.logistics}
-        onChangeText={(logistics) => onChange({ logistics })}
-      />
+  const sections: OptionalSection[] = [
+    {
+      id: 'why',
+      label: 'Why I want to go',
+      hint: 'What draws you to it',
+      filled: why.trim() !== '',
+      clear: () => onWhyChange(''),
+      content: (
+        <Input
+          label="Why I want to go"
+          size="story"
+          placeholder={kind.whyPlaceholder}
+          value={why}
+          onChangeText={onWhyChange}
+        />
+      ),
+    },
+    {
+      id: 'photos',
+      label: 'Photos',
+      hint: 'The pictures that made you want to go',
+      filled: value.photos.length > 0,
+      clear: () => onChange({ photos: [] }),
+      content: (
+        <PhotoListEditor
+          photos={value.photos}
+          onChange={(photos) => onChange({ photos })}
+          onPhotoImported={onPhotoImported}
+          captionPlaceholder="What it shows, where you found it"
+        />
+      ),
+    },
+    // Miles, climb and a trailhead only make sense on foot.
+    ...(kind.onFoot
+      ? [
+          {
+            id: 'numbers',
+            label: 'Distance and climb',
+            hint: 'Planned miles, feet to climb, trailhead',
+            filled: value.miles.trim() !== '' || value.gain.trim() !== '' || value.trailhead.trim() !== '',
+            clear: () => onChange({ miles: '', gain: '', trailhead: '' }),
+            content: (
+              <View style={styles.fields}>
+                <View style={styles.numbers}>
+                  <View style={styles.number}>
+                    <FieldLabel>Miles</FieldLabel>
+                    <Input
+                      label="Planned miles"
+                      placeholder="24"
+                      keyboardType="decimal-pad"
+                      value={value.miles}
+                      onChangeText={(miles) => onChange({ miles })}
+                    />
+                  </View>
+                  <View style={styles.number}>
+                    <FieldLabel>Feet to climb</FieldLabel>
+                    <Input
+                      label="Feet to climb"
+                      placeholder="5,400"
+                      keyboardType="number-pad"
+                      value={value.gain}
+                      onChangeText={(gain) => onChange({ gain })}
+                    />
+                  </View>
+                </View>
+                <View>
+                  <FieldLabel>Trailhead</FieldLabel>
+                  <Input
+                    label="Planned trailhead"
+                    placeholder="South Lake"
+                    value={value.trailhead}
+                    onChangeText={(trailhead) => onChange({ trailhead })}
+                  />
+                </View>
+              </View>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: 'route',
+      label: kind.routeLabel,
+      hint: kind.routeHint,
+      filled: value.route.trim() !== '',
+      clear: () => onChange({ route: '' }),
+      content: (
+        <Input
+          label={kind.routeLabel}
+          size="notes"
+          placeholder={kind.routePlaceholder}
+          value={value.route}
+          onChangeText={(route) => onChange({ route })}
+        />
+      ),
+    },
+    {
+      id: 'stops',
+      label: kind.stopsLabel,
+      hint: kind.stopsSummary,
+      note: kind.stopsHint,
+      filled: value.stops.length > 0,
+      clear: () => onChange({ stops: [] }),
+      content: stops,
+    },
+    {
+      id: 'logistics',
+      label: kind.logisticsLabel,
+      hint: kind.logisticsHint,
+      filled: value.logistics.trim() !== '',
+      clear: () => onChange({ logistics: '' }),
+      content: (
+        <Input
+          label={kind.logisticsLabel}
+          size="notes"
+          placeholder={kind.logisticsPlaceholder}
+          value={value.logistics}
+          onChangeText={(logistics) => onChange({ logistics })}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <View>
+      <View style={styles.heading}>
+        <Text style={styles.kicker}>Trip plan · {kind.label}</Text>
+        <Text style={styles.headingText}>
+          Keep it to a name, or build it out. Add only the parts you want.
+        </Text>
+      </View>
+      {/* Keyed by kind: a different kind of trip has different parts, so start the list afresh. */}
+      <OptionalSections key={kind.label} addTitle="Add to the plan" sections={sections} />
     </View>
   );
 }
@@ -203,6 +264,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   headingText: { color: Colors.textSecondary, fontSize: 14, lineHeight: 20 },
+  fields: { gap: Spacing.three - 4 },
   numbers: { flexDirection: 'row', gap: Spacing.three - 4 },
   number: { flex: 1 },
   stop: {

@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,6 +19,7 @@ import {
   TRIP_LENGTHS,
   getCategory,
 } from '@/lib/categories';
+import { confirmDestructive } from '@/lib/confirm';
 import { parsePositive } from '@/lib/format';
 import { formatCoords } from '@/lib/geo';
 import { describePoint, searchPlaces, type PlaceMatch } from '@/lib/geocode';
@@ -97,18 +97,6 @@ const VISIBILITY_OPTIONS: { value: Visibility; label: string }[] = [
 ];
 
 const VISITED_ON = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
-
-function confirmDelete(name: string, onConfirm: () => void) {
-  const message = `Delete ${name}? This cannot be undone.`;
-  if (process.env.EXPO_OS === 'web') {
-    if (window.confirm(message)) onConfirm();
-    return;
-  }
-  Alert.alert('Delete place', message, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: onConfirm },
-  ]);
-}
 
 export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint, markVisited }: PlaceFormProps) {
   const router = useRouter();
@@ -421,6 +409,8 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint, mark
           <TripReportFields
             value={report}
             onChange={(changes) => setReport((r) => ({ ...r, ...changes }))}
+            notes={notes}
+            onNotesChange={setNotes}
             onPhotoImported={(photo) => session.current.imported.push(photo)}
           />
         </>
@@ -465,19 +455,6 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint, mark
         </>
       )}
 
-      {visited ? (
-        <>
-          <SectionLabel hint="Shown as a side note on the trip page">Notes</SectionLabel>
-          <Input
-            label="Notes"
-            size="notes"
-            placeholder="Permits, gear, what to remember for next time…"
-            value={notes}
-            onChangeText={setNotes}
-          />
-        </>
-      ) : null}
-
       <SectionLabel hint="Applies once sharing exists">Who can see this</SectionLabel>
       <Segmented options={VISIBILITY_OPTIONS} value={visibility} onChange={setVisibility} />
 
@@ -489,17 +466,22 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint, mark
             icon="trash"
             label="Delete"
             onPress={() =>
-              confirmDelete(place.name, () => {
-                // The edit keeps nothing: drop any photos added before deleting.
-                session.current.imported.forEach((photo) => deletePhoto(photo.ref));
-                session.current.saved = true;
-                removePlace(place.id);
-                // Leave both this form and the trip page that opened it.
-                if (router.canDismiss()) {
-                  router.dismissAll();
-                } else {
-                  router.replace('/');
-                }
+              confirmDestructive({
+                title: 'Delete place',
+                message: `Delete ${place.name}? This cannot be undone.`,
+                action: 'Delete',
+                onConfirm: () => {
+                  // The edit keeps nothing: drop any photos added before deleting.
+                  session.current.imported.forEach((photo) => deletePhoto(photo.ref));
+                  session.current.saved = true;
+                  removePlace(place.id);
+                  // Leave both this form and the trip page that opened it.
+                  if (router.canDismiss()) {
+                    router.dismissAll();
+                  } else {
+                    router.replace('/');
+                  }
+                },
               })
             }
           />
