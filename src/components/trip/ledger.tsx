@@ -50,6 +50,11 @@ export function Ledger({ rows }: { rows: LedgerRow[] }) {
   );
 }
 
+/** Builds ledger rows from label and value pairs, dropping any whose value is empty. */
+export function ledgerRows(pairs: [label: string, value: string | null | undefined][]): LedgerRow[] {
+  return pairs.flatMap(([label, value]) => (value ? [{ label, value }] : []));
+}
+
 /** Two thin lines, the masthead rule of a printed page. */
 export function DoubleRule() {
   return (

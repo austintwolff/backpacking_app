@@ -28,6 +28,8 @@ const ICONS = {
   photo: symbol('photo.on.rectangle.angled', 'add_photo_alternate'),
   edit: symbol('pencil', 'edit'),
   back: symbol('chevron.left', 'chevron_left'),
+  up: symbol('arrow.up', 'arrow_upward'),
+  down: symbol('arrow.down', 'arrow_downward'),
   backpacking: symbol('tent.fill', 'camping'),
   hike: symbol('figure.hiking', 'hiking'),
   city: symbol('building.2.fill', 'location_city'),

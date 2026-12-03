@@ -1,14 +1,11 @@
 import * as Crypto from 'expo-crypto';
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
-import { importPhoto, usePhotoUri } from '@/lib/photo-store';
 import type { TripPhoto } from '@/lib/types';
 
 import { Icon } from './icon';
+import { PhotoListEditor } from './photo-list-editor';
 import { Button, Input, SectionLabel } from './ui';
 
 /** A day-log entry while it is being edited: miles stay as typed text until saved. */
@@ -39,37 +36,6 @@ interface TripReportFieldsProps {
 }
 
 export function TripReportFields({ value, onChange, onPhotoImported }: TripReportFieldsProps) {
-  const [importing, setImporting] = useState(false);
-  const [photoError, setPhotoError] = useState(false);
-
-  const addPhotos = async () => {
-    setPhotoError(false);
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: 12,
-      quality: 1,
-    });
-    if (result.canceled) return;
-    setImporting(true);
-    const added: TripPhoto[] = [];
-    try {
-      for (const asset of result.assets) {
-        const stored = await importPhoto(asset);
-        const photo = { id: Crypto.randomUUID(), caption: '', ...stored };
-        added.push(photo);
-        onPhotoImported(photo);
-      }
-    } catch {
-      setPhotoError(true);
-    }
-    setImporting(false);
-    if (added.length > 0) onChange({ photos: [...value.photos, ...added] });
-  };
-
-  const updatePhoto = (id: string, caption: string) =>
-    onChange({ photos: value.photos.map((p) => (p.id === id ? { ...p, caption } : p)) });
-
   const updateDay = (id: string, changes: Partial<DayDraft>) =>
     onChange({ days: value.days.map((d) => (d.id === id ? { ...d, ...changes } : d)) });
 
@@ -139,18 +105,11 @@ export function TripReportFields({ value, onChange, onPhotoImported }: TripRepor
       />
 
       <SectionLabel hint="Appear on the trip page in this order">Photos</SectionLabel>
-      {value.photos.map((photo, index) => (
-        <PhotoRow
-          key={photo.id}
-          photo={photo}
-          number={index + 1}
-          onCaption={(caption) => updatePhoto(photo.id, caption)}
-          onRemove={() => onChange({ photos: value.photos.filter((p) => p.id !== photo.id) })}
-        />
-      ))}
-      {importing ? <ActivityIndicator color={Colors.primary} style={styles.importing} /> : null}
-      {photoError ? <Text style={styles.error}>A photo could not be added. Try again with a JPEG or PNG.</Text> : null}
-      <Button kind="secondary" icon="photo" label="Add photos" onPress={addPhotos} disabled={importing} />
+      <PhotoListEditor
+        photos={value.photos}
+        onChange={(photos) => onChange({ photos })}
+        onPhotoImported={onPhotoImported}
+      />
 
       <SectionLabel hint="One entry per day on the trail">Day by day</SectionLabel>
       {value.days.map((day, index) => (
@@ -203,36 +162,6 @@ export function TripReportFields({ value, onChange, onPhotoImported }: TripRepor
   );
 }
 
-interface PhotoRowProps {
-  photo: TripPhoto;
-  number: number;
-  onCaption: (caption: string) => void;
-  onRemove: () => void;
-}
-
-function PhotoRow({ photo, number, onCaption, onRemove }: PhotoRowProps) {
-  const uri = usePhotoUri(photo.ref);
-  return (
-    <View style={styles.photo}>
-      <Image source={uri ? { uri } : null} style={styles.thumbnail} contentFit="cover" accessible={false} />
-      <Input
-        label={`Caption for photo ${number}`}
-        placeholder="Caption"
-        value={photo.caption}
-        onChangeText={onCaption}
-        style={styles.caption}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Remove photo ${number}`}
-        hitSlop={10}
-        onPress={onRemove}>
-        <Icon name="close" size={18} color={Colors.textSecondary} />
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   heading: {
     marginTop: Spacing.five,
@@ -252,12 +181,6 @@ const styles = StyleSheet.create({
   headingText: { color: Colors.textSecondary, fontSize: 14 },
   numbers: { flexDirection: 'row', gap: Spacing.three - 4 },
   number: { flex: 1 },
-  importing: { marginVertical: Spacing.three },
-  error: { color: Colors.danger, fontSize: 13, marginBottom: Spacing.two },
-  photo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, marginBottom: Spacing.two },
-  thumbnail: { width: 56, height: 56, borderRadius: Radius.sm, backgroundColor: Colors.surfaceMuted },
-  // minWidth lets the input shrink on the web, where text inputs keep an intrinsic width.
-  caption: { flex: 1, minWidth: 0 },
   day: {
     gap: Spacing.two,
     padding: Spacing.three - 4,
@@ -275,6 +198,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   dayTitleRow: { flexDirection: 'row', gap: Spacing.two },
+  // minWidth lets the input shrink on the web, where text inputs keep an intrinsic width.
   dayTitle: { flex: 1, minWidth: 0 },
   dayMiles: { width: 72, textAlign: 'center', paddingHorizontal: Spacing.two },
 });

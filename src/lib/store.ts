@@ -5,7 +5,11 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { deletePhoto } from './photo-store';
 import { INITIAL_SCORE, scoresAfter } from './ranking';
-import type { Place, PlaceDraft } from './types';
+import type { Place, PlaceDraft, TripPlan } from './types';
+
+export function emptyPlan(): TripPlan {
+  return { trailhead: '', route: '', logistics: '', stops: [], photos: [] };
+}
 
 interface FocusRequest {
   placeId: string;
@@ -69,7 +73,10 @@ export const usePlaces = create<PlacesState>()(
 
       removePlace: (id) =>
         set((s) => {
-          s.places.find((p) => p.id === id)?.photos.forEach((photo) => deletePhoto(photo.ref));
+          const removed = s.places.find((p) => p.id === id);
+          [...(removed?.photos ?? []), ...(removed?.plan.photos ?? [])].forEach((photo) =>
+            deletePhoto(photo.ref),
+          );
           return {
             places: s.places.filter((p) => p.id !== id),
             focus: s.focus?.placeId === id ? null : s.focus,
@@ -104,9 +111,9 @@ export const usePlaces = create<PlacesState>()(
     }),
     {
       name: 'places-v1',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => AsyncStorage),
-      // Version 1 added the trip report fields.
+      // Version 1 added the trip report fields; version 2 added the trip plan.
       migrate: (persisted) => {
         const state = persisted as { places?: Partial<Place>[] };
         return {
@@ -116,6 +123,7 @@ export const usePlaces = create<PlacesState>()(
             story: '',
             days: [],
             photos: [],
+            plan: emptyPlan(),
             ...p,
           })),
         } as Pick<PlacesState, 'places'>;

@@ -27,9 +27,11 @@ import { success } from '@/lib/haptics';
 import { closeScreen } from '@/lib/navigation';
 import { deletePhoto } from '@/lib/photo-store';
 import { usePlaces } from '@/lib/store';
+import { TRIP_KINDS, tripKindOf } from '@/lib/trip-kinds';
 import type { CategoryId, Place, PlaceStatus, TripPhoto, Visibility } from '@/lib/types';
 
 import { Icon } from './icon';
+import { TripPlanFields, type PlanDraft } from './trip-plan-fields';
 import { TripReportFields, type ReportDraft } from './trip-report-fields';
 import { Button, Chip, ChipWrap, Input, SectionLabel, Segmented, Stars } from './ui';
 
@@ -47,12 +49,29 @@ function currentMonth(): string {
   return new Date().toISOString().slice(0, 7);
 }
 
-function reportDraft(place: Place | undefined): ReportDraft {
+function planDraft(place: Place | undefined): PlanDraft {
   return {
-    distance: place?.distanceMiles?.toString() ?? '',
+    miles: place?.plan.miles?.toString() ?? '',
+    gain: place?.plan.gainFt?.toString() ?? '',
+    trailhead: place?.plan.trailhead ?? '',
+    route: place?.plan.route ?? '',
+    logistics: place?.plan.logistics ?? '',
+    stops: place?.plan.stops ?? [],
+    photos: place?.plan.photos ?? [],
+  };
+}
+
+/**
+ * The report as first shown in the form. When a wishlist place is being ticked off, the
+ * planned miles, climb and trailhead are offered as a starting point to correct.
+ */
+function reportDraft(place: Place | undefined, fromPlan: boolean): ReportDraft {
+  const plan = fromPlan ? place?.plan : undefined;
+  return {
+    distance: (place?.distanceMiles ?? plan?.miles)?.toString() ?? '',
     daysOut: place?.daysOut?.toString() ?? '',
-    gain: place?.elevationGainFt?.toString() ?? '',
-    trailhead: place?.trailhead ?? '',
+    gain: (place?.elevationGainFt ?? plan?.gainFt)?.toString() ?? '',
+    trailhead: place?.trailhead || plan?.trailhead || '',
     companions: place?.companions ?? '',
     story: place?.story ?? '',
     days: (place?.days ?? []).map((d) => ({ ...d, miles: d.miles?.toString() ?? '' })),
@@ -115,7 +134,8 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint, mark
   const [daysNeeded, setDaysNeeded] = useState(place?.daysNeeded);
   const [bestMonths, setBestMonths] = useState(place?.bestMonths ?? []);
   const [visitedOn, setVisitedOn] = useState(place?.visitedOn ?? (markVisited ? currentMonth() : ''));
-  const [report, setReport] = useState(() => reportDraft(place));
+  const [report, setReport] = useState(() => reportDraft(place, Boolean(markVisited)));
+  const [plan, setPlan] = useState(() => planDraft(place));
   // Null means "use the default for the category".
   const [seenRadiusKm, setSeenRadiusKm] = useState<number | null>(
     place?.status === 'visited' ? place.seenRadiusKm : null,
@@ -221,10 +241,21 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint, mark
         .filter((d) => d.title.trim() || d.text.trim() || d.miles.trim())
         .map((d) => ({ id: d.id, title: d.title.trim(), miles: parsePositive(d.miles), text: d.text.trim() })),
       photos: report.photos,
+      plan: {
+        miles: parsePositive(plan.miles),
+        gainFt: parsePositive(plan.gain),
+        trailhead: plan.trailhead.trim(),
+        route: plan.route.trim(),
+        logistics: plan.logistics.trim(),
+        stops: plan.stops
+          .filter((s) => s.name.trim() || s.note.trim())
+          .map((s) => ({ ...s, name: s.name.trim(), note: s.note.trim() })),
+        photos: plan.photos,
+      },
     };
-    // Remove the files of photos that were taken off the report, whenever they were added.
-    const kept = new Set(report.photos.map((p) => p.id));
-    [...(place?.photos ?? []), ...session.current.imported]
+    // Remove the files of photos that were taken off the page, whenever they were added.
+    const kept = new Set([...report.photos, ...plan.photos].map((p) => p.id));
+    [...(place?.photos ?? []), ...(place?.plan.photos ?? []), ...session.current.imported]
       .filter((p) => !kept.has(p.id))
       .forEach((p) => deletePhoto(p.ref));
     session.current.saved = true;
@@ -422,21 +453,30 @@ export function PlaceForm({ place, initialStatus = 'wishlist', pickedPoint, mark
               />
             ))}
           </ChipWrap>
+
+          <TripPlanFields
+            kind={TRIP_KINDS[tripKindOf(category)]}
+            value={plan}
+            onChange={(changes) => setPlan((p) => ({ ...p, ...changes }))}
+            why={notes}
+            onWhyChange={setNotes}
+            onPhotoImported={(photo) => session.current.imported.push(photo)}
+          />
         </>
       )}
 
-      <SectionLabel hint={visited ? 'Shown as a side note on the trip page' : undefined}>Notes</SectionLabel>
-      <Input
-        label="Notes"
-        size="notes"
-        placeholder={
-          visited
-            ? 'Permits, gear, what to remember for next time…'
-            : 'Why you want to go, route ideas, who told you about it…'
-        }
-        value={notes}
-        onChangeText={setNotes}
-      />
+      {visited ? (
+        <>
+          <SectionLabel hint="Shown as a side note on the trip page">Notes</SectionLabel>
+          <Input
+            label="Notes"
+            size="notes"
+            placeholder="Permits, gear, what to remember for next time…"
+            value={notes}
+            onChangeText={setNotes}
+          />
+        </>
+      ) : null}
 
       <SectionLabel hint="Applies once sharing exists">Who can see this</SectionLabel>
       <Segmented options={VISIBILITY_OPTIONS} value={visibility} onChange={setVisibility} />

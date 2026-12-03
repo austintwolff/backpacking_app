@@ -37,13 +37,22 @@ npx expo lint
   `src/lib/ranking.ts`). Filter by the time you have and by what is in season.
 - **Been** (`src/app/(tabs)/been.tsx`): past trips with lifetime miles, days out and feet
   gained. Each trip tints a radius on the globe.
-- **Trip page** (`src/app/place/[id]/index.tsx`, `src/components/trip/`): each place opens as
-  a trip report in the style of the old Sierra trip-report sites: headline numbers, a ledger
-  with dotted leaders, the story, photos as paper prints with captions, and a day-by-day log.
+- **Trip page** (`src/app/place/[id]/index.tsx`, `src/components/trip/`): a place you have
+  been opens as a trip report in the style of the old Sierra trip-report sites
+  (`report.tsx`): headline numbers, a ledger with dotted leaders, the story, photos as paper
+  prints with captions, and a day-by-day log. A wishlist place opens as a trip plan
+  (`plan.tsx`) on the same paper.
+- **Trip plans** (`src/lib/trip-kinds.ts`, `src/components/trip-plan-fields.tsx`): the kind
+  of place picks one of three plan templates, each with its own fields, wording and layout.
+  A *trail trip* (backpacking, hike) has planned miles, climb and trailhead, a route, and
+  camps, sights and side trips in walking order. A *city trip* has lists of what to see,
+  where to eat and stay, and things to do. A *destination* (landmark, nature, other) has how
+  to get there and what to see and do. To add a kind or change one, edit `TRIP_KINDS`.
+  "I went" turns the plan into the start of a trip report.
 - **Add / edit** (`src/components/place-form.tsx`, `src/components/trip-report-fields.tsx`):
-  search by name or use a dropped pin; for places you have been, write the report and add
-  photos. Photos are resized and kept on the device (`src/lib/photo-store.ts`; IndexedDB on
-  the web, `photo-store.web.ts`).
+  search by name or use a dropped pin; plan a wishlist place, or write the report for one
+  you have been to. Photos are resized and kept on the device (`src/lib/photo-store.ts`;
+  IndexedDB on the web, `photo-store.web.ts`).
 
 ## Not built yet
 

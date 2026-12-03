@@ -22,6 +22,32 @@ export interface TripDay {
   text: string;
 }
 
+/** What a planned stop is. Each kind of trip offers its own subset. */
+export type StopKind = 'camp' | 'see' | 'side-trip' | 'eat' | 'stay' | 'do';
+
+/** Somewhere a planned trip intends to stop: a camp, a sight, a restaurant. */
+export interface PlanStop {
+  id: string;
+  kind: StopKind;
+  name: string;
+  note: string;
+}
+
+/** The plan for a trip not yet taken. Which parts are used depends on the kind of trip. */
+export interface TripPlan {
+  /** Planned distance and climb. Trail trips only. */
+  miles?: number;
+  gainFt?: number;
+  trailhead: string;
+  /** The route for a trail trip; how to get there or the shape of the visit otherwise. */
+  route: string;
+  /** Permits, tickets, bookings. */
+  logistics: string;
+  stops: PlanStop[];
+  /** Pictures that make you want to go. */
+  photos: TripPhoto[];
+}
+
 export interface Place {
   id: string;
   name: string;
@@ -57,6 +83,8 @@ export interface Place {
   story: string;
   days: TripDay[];
   photos: TripPhoto[];
+
+  plan: TripPlan;
   createdAt: string;
   updatedAt: string;
 }
