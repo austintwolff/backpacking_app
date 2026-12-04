@@ -26,6 +26,13 @@ npx tsc --noEmit
 npx expo lint
 ```
 
+## Deploy the web app
+
+`.github/workflows/pages.yml` builds the web app and publishes it to GitHub Pages on every
+push. Pages must be switched on once, in the repository's Settings → Pages, with the source
+set to "GitHub Actions". A Pages site lives under `/backpacking_app`, so that build sets
+`WEB_BASE_PATH`, which `app.config.js` passes to Expo as the base path.
+
 ## What is here
 
 - **Globe** (`src/app/(tabs)/index.tsx`, `src/components/globe/globe-dom.tsx`): MapLibre GL JS
