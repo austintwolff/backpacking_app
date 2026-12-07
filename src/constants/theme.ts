@@ -9,6 +9,8 @@ import { Platform } from 'react-native';
 export const Colors = {
   /** Off-white canvas behind everything. */
   bg: '#F5F4EF',
+  /** The sky behind the globe. Keep in step with NIGHT in globe-dom.tsx. */
+  night: '#08160F',
   /** Warmer paper behind a trip report. */
   paper: '#FAF8F1',
   /** Ruled lines and dotted leaders on a trip report. */

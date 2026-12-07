@@ -139,8 +139,9 @@ function SelectedCard({ place, onPress }: { place: Place; onPress: () => void })
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bg },
-  globe: { flex: 1, backgroundColor: Colors.bg },
+  // The sky's colour, so nothing light flashes before the globe has drawn.
+  screen: { flex: 1, backgroundColor: Colors.night },
+  globe: { flex: 1, backgroundColor: Colors.night },
   pressed: { opacity: 0.8 },
   top: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: Spacing.three },
   filter: { width: '100%', maxWidth: 340, backgroundColor: 'rgba(235, 234, 227, 0.94)', boxShadow: Shadow.floating },

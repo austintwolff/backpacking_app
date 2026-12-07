@@ -36,9 +36,11 @@ set to "GitHub Actions". A Pages site lives under `/backpacking_app`, so that bu
 ## What is here
 
 - **Globe** (`src/app/(tabs)/index.tsx`, `src/components/globe/globe-dom.tsx`): MapLibre GL JS
-  in globe projection over satellite imagery. It is an Expo DOM component, so the same map
-  code runs inline on the web and inside a web view in the native apps. Tap a pin for its
-  card; press and hold (right click with a mouse) to drop a pin anywhere.
+  in globe projection over satellite imagery, with map names drawn as vector text. It is an
+  Expo DOM component, so the same map code runs inline on the web and inside a web view in
+  the native apps. From far out a place is a dot, yellow for the wishlist and red for been;
+  its name appears once you zoom in to its region. Tap a dot for its card; press and hold
+  (right click with a mouse) to drop a pin anywhere.
 - **Wishlist** (`src/app/(tabs)/wishlist.tsx`): ranked by stars, then by head-to-head
   "which would you rather do?" answers within a star rating (`src/app/compare.tsx`,
   `src/lib/ranking.ts`). Filter by the time you have and by what is in season.
@@ -72,8 +74,11 @@ set to "GitHub Actions". A Pages site lives under `/backpacking_app`, so that bu
 
 ## Services used
 
-- Imagery and map labels: Esri World Imagery tiles. Fine for development; a production
-  release needs a map provider account and key.
+- Imagery: Esri World Imagery tiles. Fine for development; a production release needs a
+  map provider account and key.
+- Map text (countries, cities, parks, peaks, lakes, trails) and borders: OpenFreeMap vector
+  tiles and fonts, drawn over the imagery. Free and keyless, but a public instance with no
+  uptime promise; a production release should host its own tiles or use a paid provider.
 - Place search: OpenStreetMap Nominatim, on submit only, per its usage policy. A production
   release needs a hosted geocoder.
 
